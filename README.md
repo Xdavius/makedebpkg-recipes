@@ -42,7 +42,7 @@ correspondants.
 Debstall compile les recettes dans un chroot propre par défaut. Une recette
 Debscript vit dans `packages/<nom>/<nom>.debscript`, avec ses fichiers
 auxiliaires déclarés directement dans la recette. Le modèle `sample.debscript`
-et le guide `client/apps/makedebpkg/docs/DEBSCRIPT.md` décrivent le format.
+et le [guide Debscript de makedebpkg](https://github.com/Xdavius/makedebpkg/blob/main/docs/DEBSCRIPT.md) décrivent le format.
 Le dossier `BACKUP/` conserve les anciennes recettes, les outils Pacscript,
 la CI Repology et les éléments du catalogue du client Bash. Le futur client
 Rust disposera de son propre catalogue.
