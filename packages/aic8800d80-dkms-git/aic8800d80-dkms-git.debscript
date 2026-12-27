@@ -1,10 +1,11 @@
-pkgname = "aic8800d80-dkms"
-packages = ["aic8800d80-mcu0-dkms", "aic8800d80-mcu1-dkms"]
+pkgname = "aic8800d80-dkms-git"
 from = "git:branch:main"
 source = "https://github.com/shenmintao/aic8800d80.git"
 type = "dkms"
 pkgver = "latest"
 arch = ["all"]
+packages = []
+package.optional = ["aic8800d80-mcu0-dkms", "aic8800d80-mcu1-dkms"]
 pkgdesc = "AIC8800D80 USB Wi-Fi and Bluetooth driver and matching firmware"
 url = "https://github.com/shenmintao/aic8800d80"
 license = ["GPL-2.0-only", "custom:upstream firmware binaries"]

@@ -1,9 +1,8 @@
 # AIC8800D80 USB Wi-Fi et Bluetooth
 
-La recette suit `main` et `legacy-mcu1` et produit deux paquets en une seule
-construction. Chaque paquet combine le pilote et le firmware issus du
-même commit et a une version calculée à partir de sa branche. Les deux
-paquets sont incompatibles entre eux.
+La recette suit `main` et `legacy-mcu1`. Chaque variante facultative combine
+le pilote et le firmware issus du même commit et prend une version calculée à
+partir de sa branche. Les deux paquets sont incompatibles entre eux.
 
 ## Identifier la variante
 
@@ -13,7 +12,7 @@ l’adaptateur :
 
 ```sh
 sudo journalctl -k -b --no-pager -o cat |
-  packages/aic8800d80-dkms/aic8800d80-detect
+  packages/aic8800d80-dkms-git/aic8800d80-detect
 ```
 
 | Résultat du script | Paquet Debian |
@@ -25,21 +24,24 @@ Si la révision manque, activer les traces et reproduire l’initialisation
 comme indiqué dans le
 [diagnostic amont](https://github.com/shenmintao/aic8800d80#diagnostic-logging).
 
-## Construire les paquets
+## Construire la variante choisie
 
 ```sh
 makedebpkg --suite trixie --output-dir ./paquets \
-  packages/aic8800d80-dkms/aic8800d80-dkms.debscript
+  --package aic8800d80-mcu1-dkms \
+  packages/aic8800d80-dkms-git/aic8800d80-dkms-git.debscript
 ```
 
-Pour exporter uniquement le paquet MCU1, ajouter
-`--package aic8800d80-mcu1-dkms`.
+Pour MCU0, utiliser `--package aic8800d80-mcu0-dkms`. Le moteur récupère
+et construit uniquement la variante demandée.
 
 ## Installer le paquet produit
 
-Installer le `.deb` avec APT sur la machine cible. Les en-têtes du noyau
-utilisé doivent être présents pour que DKMS compile les modules. Après
-avoir branché l’adaptateur, la commande `sudo aic8800d80-detect --journal`
+Installer le `.deb` avec APT sur la machine cible. APT résout la dépendance
+au méta-paquet d’en-têtes du noyau. DKMS utilise les en-têtes correspondant
+à la version du noyau pour compiler les modules.
+
+Après avoir branché l’adaptateur, la commande `sudo aic8800d80-detect --journal`
 affiche le profil indiqué par les messages du noyau depuis le démarrage.
 Elle laisse le pilote et le firmware en place.
 

@@ -6,7 +6,6 @@ pkgver = "latest"
 packages = ["xonedo-dkms"]
 dkms_name = "xone"
 patches = ["dkms-build.patch"]
-depends = ["dkms"]
 files = [
   "install/modprobe.conf:/usr/lib/modprobe.d/xonedo.conf",
 ]
