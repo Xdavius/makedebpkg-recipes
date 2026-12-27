@@ -1,0 +1,51 @@
+#!/bin/sh
+# Report the revision profile without changing drivers or firmware.
+set -eu
+
+detect_branch() {
+    LC_ALL=C awk '
+        match($0, /(^|[[:space:][:punct:]])chip_id[[:space:]]*=[[:space:]]*(0[xX])?[[:xdigit:]]+[[:space:]]*,[[:space:]]*chip_mcu_id[[:space:]]*=[[:space:]]*[[:digit:]]+([[:space:],]|$)/) {
+            revision = substr($0, RSTART, RLENGTH)
+            sub(/^.*chip_id[[:space:]]*=[[:space:]]*/, "", revision)
+            split(revision, fields, /[[:space:]]*,[[:space:]]*chip_mcu_id[[:space:]]*=[[:space:]]*/)
+            chip = tolower(fields[1])
+            sub(/^0x/, "", chip)
+            mcu = fields[2] + 0
+            if (mcu == 0) {
+                main = 1
+            } else if (chip == "7" && mcu == 1) {
+                legacy = 1
+            } else {
+                unsupported = 1
+            }
+        }
+        END {
+            if (unsupported) {
+                print "Révision MCU hors des cas documentés. Vérifier les lignes chip_id et chip_mcu_id." > "/dev/stderr"
+                exit 2
+            }
+            if (main && legacy) {
+                print "Deux variantes détectées. Fournir le journal d’un seul adaptateur." > "/dev/stderr"
+                exit 2
+            }
+            if (main) {
+                print "main"
+            } else if (legacy) {
+                print "legacy-mcu1"
+            } else {
+                print "Aucune révision MCU trouvée. Voir la section de diagnostic du README." > "/dev/stderr"
+                exit 1
+            }
+        }
+    '
+}
+
+if [ "$#" -eq 0 ]; then
+    detect_branch
+elif [ "$#" -eq 1 ] && [ "$1" = "--journal" ]; then
+    messages=$(journalctl -k -b --quiet --no-pager -o cat --grep='chip_id.*chip_mcu_id')
+    printf '%s\n' "$messages" | detect_branch
+else
+    printf '%s\n' 'Usage: aic8800d80-detect --journal, or aic8800d80-detect < kernel.log' >&2
+    exit 2
+fi

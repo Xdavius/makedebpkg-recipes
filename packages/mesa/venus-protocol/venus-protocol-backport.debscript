@@ -1,7 +1,7 @@
 pkgname = "venus-protocol"
-source = "venus-protocol"
 from = "sid"
+source = "venus-protocol"
+repology = ["project: venus-protocol"]
 target = "trixie"
 arch = ["amd64", "i386"]
 debian_backports = true
-repology = ["project: venus-protocol"]

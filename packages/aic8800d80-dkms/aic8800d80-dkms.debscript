@@ -1,0 +1,54 @@
+pkgname = "aic8800d80-dkms"
+packages = ["aic8800d80-mcu0-dkms", "aic8800d80-mcu1-dkms"]
+from = "git:branch:main"
+source = "https://github.com/shenmintao/aic8800d80.git"
+type = "dkms"
+pkgver = "latest"
+arch = ["all"]
+pkgdesc = "AIC8800D80 USB Wi-Fi and Bluetooth driver and matching firmware"
+url = "https://github.com/shenmintao/aic8800d80"
+license = ["GPL-2.0-only", "custom:upstream firmware binaries"]
+depends = ["eject", "usb-modeswitch"]
+
+[package.aic8800d80-mcu0-dkms]
+pkgdesc = "AIC8800D80 USB Wi-Fi and Bluetooth driver for MCU0"
+dkms_config = "dkms.conf"
+dkms_name = "aic8800"
+dkms_sources = ["drivers", "LICENSE"]
+conflicts = ["aic8800d80-mcu1-dkms", "aic8800d80-dkms"]
+backup = ["etc/usb_modeswitch.d/1111:1111"]
+files = [
+  "aic.rules:/usr/lib/udev/rules.d/aic.rules",
+  "usb_modeswitch/1111_1111:/etc/usb_modeswitch.d/1111:1111",
+]
+folders = [
+  "fw/aic8800:/usr/lib/firmware/aic8800",
+  "fw/aic8800D80:/usr/lib/firmware/aic8800D80",
+  "fw/aic8800D80N:/usr/lib/firmware/aic8800D80N",
+  "fw/aic8800D80X2:/usr/lib/firmware/aic8800D80X2",
+  "fw/aic8800DC:/usr/lib/firmware/aic8800DC",
+  "fw/aic8800DLN:/usr/lib/firmware/aic8800DLN",
+]
+local_files = ["aic8800d80-detect:/usr/bin/aic8800d80-detect"]
+
+[package.aic8800d80-mcu1-dkms]
+from = "git:branch:legacy-mcu1"
+pkgdesc = "AIC8800D80 USB Wi-Fi and Bluetooth driver for MCU1"
+dkms_config = "dkms.conf"
+dkms_name = "aic8800"
+dkms_sources = ["drivers", "LICENSE"]
+conflicts = ["aic8800d80-mcu0-dkms", "aic8800d80-dkms"]
+backup = ["etc/usb_modeswitch.d/1111:1111"]
+files = [
+  "aic.rules:/usr/lib/udev/rules.d/aic.rules",
+  "usb_modeswitch/1111_1111:/etc/usb_modeswitch.d/1111:1111",
+]
+folders = [
+  "fw/aic8800:/usr/lib/firmware/aic8800",
+  "fw/aic8800D80:/usr/lib/firmware/aic8800D80",
+  "fw/aic8800D80N:/usr/lib/firmware/aic8800D80N",
+  "fw/aic8800D80X2:/usr/lib/firmware/aic8800D80X2",
+  "fw/aic8800DC:/usr/lib/firmware/aic8800DC",
+  "fw/aic8800DLN:/usr/lib/firmware/aic8800DLN",
+]
+local_files = ["aic8800d80-detect:/usr/bin/aic8800d80-detect"]

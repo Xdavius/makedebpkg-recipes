@@ -1,12 +1,12 @@
 pkgname = "nvidia-repo"
-pkgver = "1.1"
-pkgrel = "5"
-pkgdesc = "NVIDIA DRIVERS and CUDA APT repository"
-maintainer = ["Xdavius <66792063+Xdavius@users.noreply.github.com>"]
 source = "repository"
 type = "repository"
+pkgver = "1.1"
+pkgrel = "5"
 arch = ["all"]
+pkgdesc = "NVIDIA DRIVERS and CUDA APT repository"
 url = "https://developer.nvidia.com/cuda-downloads"
+maintainer = ["Xdavius <66792063+Xdavius@users.noreply.github.com>"]
 conflicts = ["cuda-keyring", "nvidia-cuda-repo"]
 replaces = ["nvidia-cuda-repo"]
 suggests = ["linux-headers-amd64"]

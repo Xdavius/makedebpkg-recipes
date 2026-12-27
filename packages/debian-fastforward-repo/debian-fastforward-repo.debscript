@@ -1,12 +1,12 @@
 pkgname = "debian-fastforward-repo"
-pkgver = "1.0"
-pkgdesc = "Fast Forward APT repositories for Debian 13 with priority 100"
-maintainer = ["Xdavius <66792063+Xdavius@users.noreply.github.com>"]
 source = "repository"
 type = "repository"
+pkgver = "1.0"
 target = "trixie"
 arch = ["all"]
+pkgdesc = "Fast Forward APT repositories for Debian 13 with priority 100"
 url = "https://fastforward.debian.net/"
+maintainer = ["Xdavius <66792063+Xdavius@users.noreply.github.com>"]
 
 [repository]
 uri = "https://deb.fastforward.debian.net/debian-fastforward/"

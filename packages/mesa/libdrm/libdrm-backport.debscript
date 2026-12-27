@@ -1,10 +1,9 @@
 pkgname = "libdrm"
-source = "libdrm"
 from = "sid"
+source = "libdrm"
+repology = ["project: libdrm"]
 target = "trixie"
 arch = ["amd64", "i386"]
-debian_backports = true
-repology = ["project: libdrm"]
-
 package.optional.dev = ["libdrm-dev"]
 package.optional.tests = ["libdrm-tests"]
+debian_backports = true

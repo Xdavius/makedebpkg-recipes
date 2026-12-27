@@ -1,16 +1,16 @@
 pkgname = "rust-latest-bin"
-packages = ["rustc", "cargo", "rustfmt", "rust-clippy", "rust-src", "libstd-rust-dev"]
+type = "binary"
 pkgver = "latest"
 pkgrel = "2"
+repology = ["project: rust"]
+sha256 = "remote:${source}.sha256"
+target = "trixie"
+arch = ["amd64", "i386"]
+packages = ["rustc", "cargo", "rustfmt", "rust-clippy", "rust-src", "libstd-rust-dev"]
 pkgdesc = "Native Rust toolchain from verified upstream binary components"
 url = "https://www.rust-lang.org/"
 license = ["MIT", "Apache-2.0"]
 maintainer = ["xdavius <xdavius@github.com>", "aKqir24 <aKqir24@github.com>"]
-repology = ["project: rust"]
-type = "binary"
-target = "trixie"
-arch = ["amd64", "i386"]
-sha256 = "remote:${source}.sha256"
 makedepends = ["zlib1g-dev"]
 dh_libdir = ["debian/rustc/usr/lib"]
 

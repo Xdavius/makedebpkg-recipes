@@ -8,22 +8,20 @@
 # Exemple : pkgname = "mangohud-latest", packages = ["mangohud"].
 
 pkgname = "<nom de la recette ou du paquet source>"
-packages = ["<nom du paquet binaire principal>", "<autre paquet principal>"]
 
-# Groupes usuels recommandés — dev, doc, tools, tests, examples, data, common.
-# Choisir un nom de fonctionnalité libre pour les autres groupes, par exemple video ou opencl.
-# Alternative : package.optional = ["<paquet binaire facultatif>"]
-package.optional."<groupe>" = ["<paquet binaire facultatif>", "<autre paquet facultatif>"]
-
-pkgver = ["<version amont>", "latest"]
-epoch = [0, 1, "<entier positif ou nul>"]
-pkgrel = ["<révision de la recette>"]
-
-pkgdesc = ["<description courte>", "<description courte>\n<description longue>"]
-url = ["https://<site du projet>"]
-license = ["<identifiant de licence>", "custom:<nom de licence>"]
-maintainer = ["<nom> <adresse@example.org>"]
-repology = ["project: <nom du projet>"]
+# Pour Git, déclarer pkgver explicitement. Les références mobiles acceptent "latest".
+# Un tag exact ou un commit exige une version fixe et le SHA-256 des sources.
+from = [
+    "<suite Debian>",
+    "git",                       # HEAD distant
+    "git:branch:<nom>",
+    "git:release",               # Dernière release stable GitHub
+    "git:tag",                   # Dernier tag versionné, préversions comprises
+    "git:tag:<nom>",              # Tag exact, préfixe compris
+    "git:commit:<id complet>",
+    "apt",
+    "url",
+]
 
 # Pour type = "binary", "deb" ou "appimage", git:release sélectionne un artefact de la dernière
 # release stable GitHub. git:tag suit le dernier tag versionné Git, préversions comprises,
@@ -43,19 +41,14 @@ source = [
     "repository",
     "meta",
 ]
-# Pour Git, déclarer pkgver explicitement. Les références mobiles acceptent "latest".
-# Un tag exact ou un commit exige une version fixe et le SHA-256 des sources.
-from = [
-    "<suite Debian>",
-    "git",                       # HEAD distant
-    "git:branch:<nom>",
-    "git:release",               # Dernière release stable GitHub
-    "git:tag",                   # Dernier tag versionné, préversions comprises
-    "git:tag:<nom>",              # Tag exact, préfixe compris
-    "git:commit:<id complet>",
-    "apt",
-    "url",
-]
+
+type = ["dkms", "repository", "binary", "deb", "appimage", "meta"]
+
+pkgver = ["<version amont>", "latest"]
+epoch = [0, 1, "<entier positif ou nul>"]
+pkgrel = ["<révision de la recette>"]
+
+repology = ["project: <nom du projet>"]
 
 # Pour les artefacts de release, ce filtre facultatif accepte * dans le nom.
 filename = ["<nom du fichier>", "<motif du nom du fichier, par exemple outil-*-linux-*.tar.gz>"]
@@ -73,13 +66,25 @@ filename = ["<nom du fichier>", "<motif du nom du fichier, par exemple outil-*-l
 # dans la section [Desktop Entry] d’un fichier .desktop à la racine de l’image.
 sha256 = ["<empreinte SHA-256 des sources>", "remote:<URL HTTPS du checksum>", "remote:${source}.sha256", "skip"]
 
-target = ["<suite Debian>", "all"]
+# Facultatif. Omettre target pour utiliser la suite passée avec --suite, la configuration ou l’hôte.
+# Avec une suite déclarée ici, une valeur --suite différente est refusée par le moteur.
+target = ["<suite Debian>"]
 arch = ["amd64", "i386", "any", "all"]
+
+packages = ["<nom du paquet binaire principal>", "<autre paquet principal>"]
+
+# Groupes usuels recommandés — dev, doc, tools, tests, examples, data, common.
+# Choisir un nom de fonctionnalité libre pour les autres groupes, par exemple video ou opencl.
+# Alternative : package.optional = ["<paquet binaire facultatif>"]
+package.optional."<groupe>" = ["<paquet binaire facultatif>", "<autre paquet facultatif>"]
 
 coinstallable = [true, false]
 coinstallable_files = { amd64 = ["<chemin exact à conserver pour amd64>"], i386 = ["<chemin exact à conserver pour i386>"] }
 
-type = ["dkms", "repository", "binary", "deb", "appimage", "meta"]
+pkgdesc = ["<description courte>", "<description courte>\n<description longue>"]
+url = ["https://<site du projet>"]
+license = ["<identifiant de licence>", "custom:<nom de licence>"]
+maintainer = ["<nom> <adresse@example.org>"]
 
 # Sans buildsystem, une source Git installe uniquement les fichiers déclarés.
 # Les types particuliers utilisent leur propre mode d'empaquetage.
@@ -158,6 +163,12 @@ backup = ["<chemin de fichier de configuration dans le paquet, sans slash initia
 # sourcedir.all = "auto"
 # sourcedir.i386 = "<dossier relatif dans l’archive i386>"
 
+# Second checkout du même dépôt Git, accessible sous git-sources/<nom>/.
+# Les commits épinglés exigent sha256. Une branche mobile peut l’omettre.
+[git_sources."<nom>"]
+from = ["git:branch:<branche>", "git:commit:<id complet>"]
+sha256 = "<empreinte SHA-256 du checkout>"
+
 # Alternative à source, sha256 et sourcedir pour type = "binary".
 # Chaque nom préfixe les chemins files et folders, par exemple composant/bin/outil.
 [sources."<nom de l’archive>"]
@@ -201,6 +212,11 @@ key = ["<chemin relatif vers la clé propre à cette cible>"]
 key_sha256 = ["<empreinte SHA-256 de cette clé>"]
 
 [package."<nom du paquet>"]
+# Champs de construction facultatifs par paquet. Un champ omis hérite de la valeur commune.
+from = ["git:branch:<branche>", "apt", "url"]
+type = ["dkms", "binary", "deb", "appimage", "meta"]
+pkgver = ["<version amont>", "latest"]
+buildsystem = ["auto", "cargo", "makefile", "cmake", "meson", "autoconf"]
 # Pour binary : source et SHA256 propres à ce paquet. Le SHA256 distant global peut servir de défaut.
 # Les correspondances de fichiers sont relatives à cette archive ; @NOM/chemin désigne une autre archive.
 # Pour deb avec from = "apt" : source est l’index Packages HTTPS propre au paquet.
@@ -214,6 +230,12 @@ coinstallable = [true, false]
 coinstallable_files = { amd64 = ["<chemin exact propre à ce paquet pour amd64>"], i386 = ["<chemin exact propre à ce paquet pour i386>"] }
 sourcedir = ["<dossier relatif dans les sources>"]
 depends = ["<dépendance propre au paquet>"]
+# Pour type = "dkms", dkms_config identifie un paquet de module dans une recette scindée.
+# dkms_config et dkms_sources sont relatifs au sourcedir de ce paquet.
+dkms_config = ["<chemin relatif vers dkms.conf>"]
+dkms_name = ["<nom du module ou groupe DKMS>"]
+dkms_sources = ["<fichier ou dossier source du module>"]
+conflicts = ["<autre paquet DKMS incompatible>"]
 backup = ["<fichier de configuration propre au paquet>"]
 install_files = ["usr/bin/<exécutable installé>", "usr/share/<dossier installé>"]
 files = ["<fichier dans les sources Git>:/<chemin du fichier dans ce paquet>"]

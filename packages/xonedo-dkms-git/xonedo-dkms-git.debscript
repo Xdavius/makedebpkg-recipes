@@ -1,13 +1,12 @@
 pkgname = "xonedo-dkms-git"
+from = "git:branch:master"
+source = "https://github.com/OpenGamingCollective/xonedo.git"
+type = "dkms"
 pkgver = "latest"
 packages = ["xonedo-dkms"]
-source = "https://github.com/OpenGamingCollective/xonedo.git"
-from = "git:branch:master"
-target = "all"
-type = "dkms"
 dkms_name = "xone"
-depends = ["dkms"]
 patches = ["dkms-build.patch"]
+depends = ["dkms"]
 files = [
   "install/modprobe.conf:/usr/lib/modprobe.d/xonedo.conf",
 ]

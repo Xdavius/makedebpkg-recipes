@@ -1,12 +1,12 @@
 pkgname = "debian-backports-repo"
-pkgver = "1.0"
-pkgdesc = "Official Debian 13 Backports APT repository"
-maintainer = ["Xdavius <66792063+Xdavius@users.noreply.github.com>"]
 source = "repository"
 type = "repository"
+pkgver = "1.0"
 target = "trixie"
 arch = ["all"]
+pkgdesc = "Official Debian 13 Backports APT repository"
 url = "https://backports.debian.org/"
+maintainer = ["Xdavius <66792063+Xdavius@users.noreply.github.com>"]
 
 [repository]
 uri = "https://deb.debian.org/debian/"

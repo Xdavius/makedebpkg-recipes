@@ -1,10 +1,10 @@
 pkgname = "faugus-launcher-latest-deb"
+from = "git:release"
+source = "https://github.com/Faugus/faugus-launcher.git"
+type = "deb"
 pkgver = "latest"
+arch = ["all"]
 packages = ["faugus-launcher"]
 pkgdesc = "Lightweight game launcher using UMU-Launcher"
 url = "https://github.com/Faugus/faugus-launcher"
 license = ["MIT"]
-type = "deb"
-arch = ["all"]
-source = "https://github.com/Faugus/faugus-launcher.git"
-from = "git:release"
