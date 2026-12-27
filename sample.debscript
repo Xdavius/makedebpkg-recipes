@@ -2,7 +2,7 @@
 # -latest : compilation de la dernière release stable ou du dernier tag versionné ; -git : suivi de HEAD ou d’une branche.
 # -bin, -deb, -appimage : artefact à version fixe.
 # -latest-bin, -latest-deb, -latest-appimage : dernier artefact de release stable ou du dernier tag versionné.
-# -latest-deb peut aussi suivre un paquet binaire depuis un index Packages HTTPS.
+# -latest-deb peut aussi suivre un index Packages HTTPS ou une URL HTTPS mobile.
 # -dkms : module à version fixe ; -dkms-git : module suivant une branche ; -repo : dépôt APT.
 # Le suffixe appartient au nom de la recette ; packages conserve le nom Debian produit.
 # Exemple : pkgname = "mangohud-latest", packages = ["mangohud"].
@@ -44,7 +44,7 @@ source = [
     "repository",
     "meta",
 ]
-from = ["<suite Debian>", "git", "apt"]
+from = ["<suite Debian>", "git", "apt", "url"]
 branch = ["<nom de branche Git>"]
 tag = ["<tag Git>", "latest"]
 release = ["<commit Git de release>", "<numéro de release>", "latest"]
@@ -58,8 +58,11 @@ filename = ["<nom du fichier>", "<motif du nom du fichier, par exemple outil-*-l
 # ${source} représente l’URL de l’artefact effectivement sélectionné.
 # skip autorise explicitement le téléchargement HTTPS sans empreinte publiée ;
 # le SHA256 calculé est enregistré et vérifié lors de la réutilisation du cache.
-# Pour type = "deb", pkgver = "latest" et sha256 = "skip", une URL mobile sans
-# ${pkgver} permet de lire directement la version du .deb, sans Repology.
+# Avec from = "url" et pkgver = "latest", utiliser une seule URL HTTPS mobile sans
+# ${pkgver} ni Repology. Omettre sha256 ou indiquer "skip". Le SHA256 calculé reste en cache.
+# type = "deb" : version lue dans le .deb. L’ancienne syntaxe sans from avec "skip" reste valide.
+# type = "appimage" : AppImage de type 2 avec un seul X-AppImage-Version valide pour Debian
+# dans la section [Desktop Entry] d’un fichier .desktop à la racine de l’image.
 sha256 = ["<empreinte SHA-256 des sources>", "remote:<URL HTTPS du checksum>", "remote:${source}.sha256", "skip"]
 
 target = ["<suite Debian>", "all"]

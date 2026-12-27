@@ -28,6 +28,8 @@ suivants sont recommandés.
 | `-bin`, `-deb`, `-appimage` | Artefact à version fixe |
 | `-latest-bin`, `-latest-deb`, `-latest-appimage` | Dernier artefact de release stable ou du dernier tag versionné |
 | `-latest-deb` avec `from = "apt"` | Dernier paquet binaire issu d’un index Packages HTTPS |
+| `-latest-deb` avec `from = "url"` | Installateur HTTPS à URL mobile, version lue dans le .deb (Discord) |
+| `-latest-appimage` avec `from = "url"` | URL HTTPS mobile, version lue dans `X-AppImage-Version` |
 | `-dkms`, `-dkms-git` | Module à version fixe ou suivi d’une branche Git |
 | `-repo` | Configuration d’un dépôt APT |
 
