@@ -18,6 +18,8 @@ makedebpkg --suite trixie --arch amd64 packages/libstrangle/libstrangle.debscrip
 
 ## Entretenir les recettes
 
+Les modifications de recettes se préparent sur la branche `develop`.
+
 Les noms de recettes indiquent leur mode d’acquisition et de suivi. Les suffixes
 suivants sont recommandés.
 
