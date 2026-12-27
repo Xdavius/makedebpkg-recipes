@@ -1,4 +1,5 @@
 pkgname = "mangohud-latest"
+pkgver = "latest"
 packages = ["mangohud"]
 pkgrel = "2"
 pkgdesc = "Vulkan/OpenGL overlay for monitoring FPS, temperatures and GPU load"
@@ -7,8 +8,7 @@ license = ["MIT"]
 maintainer = ["xdavius <xdavius@github.com>"]
 repology = ["project: mangohud"]
 source = "https://github.com/flightlessmango/MangoHud.git"
-from = "git"
-release = "latest"
+from = "git:release"
 target = "trixie"
 arch = ["amd64", "i386"]
 coinstallable = true

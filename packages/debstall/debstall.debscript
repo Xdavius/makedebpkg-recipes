@@ -7,8 +7,7 @@ license = ["GPL-3.0-or-later"]
 maintainer = ["Xdavius <Xdavius@users.noreply.github.com>"]
 
 source = "https://github.com/Xdavius/debstall.git"
-from = "git"
-tag = "v7.4.1"
+from = "git:tag:v7.4.1"
 sha256 = "17e1648b01d25b02b29d0323e1f681091f2007ae27868458cf872ce97687133d"
 target = "trixie"
 arch = ["all"]

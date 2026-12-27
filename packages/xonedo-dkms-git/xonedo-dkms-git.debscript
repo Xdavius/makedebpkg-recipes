@@ -1,8 +1,8 @@
 pkgname = "xonedo-dkms-git"
+pkgver = "latest"
 packages = ["xonedo-dkms"]
 source = "https://github.com/OpenGamingCollective/xonedo.git"
-from = "git"
-branch = "master"
+from = "git:branch:master"
 target = "all"
 type = "dkms"
 dkms_name = "xone"

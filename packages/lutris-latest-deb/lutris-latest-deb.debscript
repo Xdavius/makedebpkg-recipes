@@ -1,4 +1,5 @@
 pkgname = "lutris-latest-deb"
+pkgver = "latest"
 packages = ["lutris"]
 pkgdesc = "Video game preservation platform and game launcher"
 url = "https://lutris.net"
@@ -7,5 +8,4 @@ repology = ["project: lutris"]
 type = "deb"
 arch = ["all"]
 source = "https://github.com/lutris/lutris.git"
-from = "git"
-release = "latest"
+from = "git:release"

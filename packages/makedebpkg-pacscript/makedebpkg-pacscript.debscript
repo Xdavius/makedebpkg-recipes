@@ -1,12 +1,12 @@
 pkgname = "makedebpkg-pacscript"
+pkgver = "latest"
 pkgrel = "1"
 pkgdesc = "Pacscript recipe translator for makedebpkg"
 url = "https://github.com/Xdavius/debstall"
 license = ["GPL-3.0-or-later"]
 maintainer = ["Xdavius <Xdavius@users.noreply.github.com>"]
 source = "https://github.com/Xdavius/debstall.git"
-from = "git"
-branch = "makedebpkg-rs"
+from = "git:branch:makedebpkg-rs"
 target = "trixie"
 arch = ["any"]
 buildsystem = "makefile"

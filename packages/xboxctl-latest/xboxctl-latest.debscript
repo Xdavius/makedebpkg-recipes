@@ -1,12 +1,12 @@
 pkgname = "xboxctl-latest"
+pkgver = "latest"
 packages = ["xboxctl"]
 pkgdesc = "Inspect and update Xbox controller firmware"
 url = "https://github.com/bb441db/xboxctl"
 license = ["0BSD"]
 maintainer = ["Xdavius <66792063+Xdavius@users.noreply.github.com>"]
 source = "https://github.com/bb441db/xboxctl.git"
-from = "git"
-release = "latest"
+from = "git:release"
 buildsystem = "cargo"
 target = "trixie"
 arch = ["amd64"]

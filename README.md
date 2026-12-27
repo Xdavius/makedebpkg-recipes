@@ -51,9 +51,12 @@ Rust disposera de son propre catalogue.
 
 Les Debscripts avec des URL d’artefacts directes et `pkgver = "latest"` résolvent leur version lors de
 la construction à partir de `repology = ["project: nom-repology"]`. Les
-recettes Git avec `release = "latest"` suivent les releases stables.
-`tag = "latest"` suit le dernier tag versionné dans l'ordre de version Git,
-y compris les pré-releases, et sa release GitHub pour les artefacts.
+recettes Git avec `from = "git:release"` suivent les releases stables.
+`from = "git:tag"` suit le dernier tag versionné dans l’ordre de version Git,
+préversions comprises, et sa release GitHub pour les artefacts.
+Les références Git mobiles acceptent `pkgver = "latest"`. Un tag exact
+(`git:tag:<nom>`) ou un commit (`git:commit:<id>`) exige un `pkgver` fixe et
+le SHA-256 des sources.
 `from = "apt"` avec `type = "deb"` lit directement un index Packages HTTPS
 pour résoudre la dernière version et vérifier le SHA256 du paquet binaire.
 Une recette peut regrouper plusieurs paquets indépendants avec un index commun
