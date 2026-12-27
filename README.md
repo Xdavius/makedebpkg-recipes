@@ -1,4 +1,4 @@
-# Debstall Recipes
+# makedebpkg Recipes
 
 Recettes personnelles pour Debian. Certaines nécessitent des bibliothèques
 multiarch ou des en-têtes de noyau. Vérifiez la compatibilité avec votre système
@@ -39,7 +39,7 @@ Par exemple, la recette `mangohud-latest` produit `mangohud` et la recette
 `lutris-latest-deb` produit `lutris`. Le guide Debscript décrit les champs
 correspondants.
 
-Debstall compile les recettes dans un chroot propre par défaut. Une recette
+Le moteur makedebpkg compile les recettes dans un chroot propre par défaut. Une recette
 Debscript vit dans `packages/<nom>/<nom>.debscript`, avec ses fichiers
 auxiliaires déclarés directement dans la recette. Le modèle `sample.debscript`
 et le [guide Debscript de makedebpkg](https://github.com/Xdavius/makedebpkg/blob/main/docs/DEBSCRIPT.md) décrivent le format.

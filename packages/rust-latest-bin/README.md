@@ -21,11 +21,11 @@ composants sont conservés. Les fichiers de suivi de l’installeur Rust restent
 dans les archives d’origine. La complétion Bash de Cargo est installée dans
 le répertoire de complétion standard de Debian.
 
-Depuis le clone client, exporter les paquets pour chaque architecture :
+Depuis le clone du moteur makedebpkg, exporter les paquets pour chaque architecture :
 
 ```sh
-makedebpkg --suite trixie --arch amd64 --output-dir ./rust-amd64 ../recipes/packages/rust-latest-bin/rust-latest-bin.debscript
-makedebpkg --suite trixie --arch i386 --output-dir ./rust-i386 ../recipes/packages/rust-latest-bin/rust-latest-bin.debscript
+makedebpkg --suite trixie --arch amd64 --output-dir ./rust-amd64 ../makedebpkg-recipes/packages/rust-latest-bin/rust-latest-bin.debscript
+makedebpkg --suite trixie --arch i386 --output-dir ./rust-i386 ../makedebpkg-recipes/packages/rust-latest-bin/rust-latest-bin.debscript
 ```
 
 La version et les checksums sont résolus de manière uniforme pour les deux
