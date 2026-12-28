@@ -2,7 +2,7 @@ pkgname = "distrobox-latest"
 from = "git:release"
 source = "https://github.com/89luca89/distrobox.git"
 pkgver = "latest"
-pkgrel = "6"
+pkgrel = "8"
 arch = ["amd64", "arm64"]
 packages = ["distrobox"]
 pkgdesc = "Run Linux distributions in containers integrated with the host"
@@ -17,7 +17,8 @@ patches = [
     "desktop-export-name.patch",
     "xdg-open-host-portal.patch",
     "detect-exported-launchers.patch",
-    "gtk-portal-settings.patch",
+    # "gtk-portal-settings.patch", # Retained for reference. Use sync_gtk_button_layout in .distroboxrc instead.
+    "gtk-button-layout-sync.patch",
 ]
 
 [overrides]
