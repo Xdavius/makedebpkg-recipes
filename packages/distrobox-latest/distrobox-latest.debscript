@@ -1,0 +1,19 @@
+pkgname = "distrobox-latest"
+from = "git:release"
+source = "https://github.com/89luca89/distrobox.git"
+pkgver = "latest"
+arch = ["amd64", "arm64"]
+packages = ["distrobox"]
+pkgdesc = "Run Linux distributions in containers integrated with the host"
+url = "https://distrobox.it/"
+license = ["GPL-3.0-only"]
+buildsystem = "makefile"
+makedepends = ["golang-go", "git", "ca-certificates"]
+depends = ["podman | docker.io", "uidmap"]
+files = ["COPYING.md:/usr/share/doc/distrobox/COPYING.md"]
+
+[overrides]
+prepare = ["GOTOOLCHAIN=auto go mod download"]
+build = ["GOTOOLCHAIN=auto", "GOPROXY=off", "GOFLAGS=-mod=readonly"]
+test = ["GOTOOLCHAIN=auto", "GOPROXY=off", "GOFLAGS=-mod=readonly"]
+install = ["GOTOOLCHAIN=auto", "GOPROXY=off", "GOFLAGS=-mod=readonly"]
