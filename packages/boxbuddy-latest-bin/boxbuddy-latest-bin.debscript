@@ -1,0 +1,40 @@
+pkgname = "boxbuddy-latest-bin"
+from = "git:release"
+source = "https://github.com/Dvlv/BoxBuddyRS.git"
+filename = "BoxBuddy-*.zip"
+type = "binary"
+pkgver = "latest"
+arch = ["amd64"]
+packages = ["boxbuddy"]
+pkgdesc = "GTK4 graphical interface for managing Distrobox containers"
+url = "https://www.dvlv.co.uk/BoxBuddyRS/"
+license = ["MIT"]
+sourcedir = "auto"
+makedepends = ["libadwaita-1-0"]
+depends = ["distrobox", "dconf-gsettings-backend | gsettings-backend"]
+files = [
+    "boxbuddy-rs:/usr/bin/boxbuddy-rs",
+    "io.github.dvlv.boxbuddyrs.desktop:/usr/share/applications/io.github.dvlv.boxbuddyrs.desktop",
+    "io.github.dvlv.boxbuddyrs.gschema.xml:/usr/share/glib-2.0/schemas/io.github.dvlv.boxbuddyrs.gschema.xml",
+    "io.github.dvlv.boxbuddyrs.svg:/usr/share/icons/hicolor/scalable/apps/io.github.dvlv.boxbuddyrs.svg",
+    "io.github.dvlv.boxbuddyrs.svg:/usr/share/boxbuddy/icons/io.github.dvlv.boxbuddyrs.svg",
+    "build-alt-symbolic.svg:/usr/share/boxbuddy/icons/build-alt-symbolic.svg",
+    "build-alt-symbolic-light.svg:/usr/share/boxbuddy/icons/build-alt-symbolic-light.svg",
+    "po/cs/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/cs/LC_MESSAGES/boxbuddyrs.mo",
+    "po/de_DE/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/de_DE/LC_MESSAGES/boxbuddyrs.mo",
+    "po/el/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/el/LC_MESSAGES/boxbuddyrs.mo",
+    "po/es/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/es/LC_MESSAGES/boxbuddyrs.mo",
+    "po/fr_FR/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/fr_FR/LC_MESSAGES/boxbuddyrs.mo",
+    "po/hi/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/hi/LC_MESSAGES/boxbuddyrs.mo",
+    "po/id_ID/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/id_ID/LC_MESSAGES/boxbuddyrs.mo",
+    "po/it_IT/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/it_IT/LC_MESSAGES/boxbuddyrs.mo",
+    "po/nl_NL/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/nl_NL/LC_MESSAGES/boxbuddyrs.mo",
+    "po/pl_PL/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/pl_PL/LC_MESSAGES/boxbuddyrs.mo",
+    "po/pt_BR/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/pt_BR/LC_MESSAGES/boxbuddyrs.mo",
+    "po/ru_RU/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/ru_RU/LC_MESSAGES/boxbuddyrs.mo",
+    "po/tr/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/tr/LC_MESSAGES/boxbuddyrs.mo",
+    "po/uk_UA/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/uk_UA/LC_MESSAGES/boxbuddyrs.mo",
+    "po/zh_CN/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/zh_CN/LC_MESSAGES/boxbuddyrs.mo",
+    "po/zh_TW/LC_MESSAGES/boxbuddyrs.mo:/usr/share/locale/zh_TW/LC_MESSAGES/boxbuddyrs.mo",
+]
+local_files = ["LICENSE:/usr/share/doc/boxbuddy/LICENSE"]
