@@ -1,0 +1,43 @@
+diff --git a/pkg/containermanager/containermanager.go b/pkg/containermanager/containermanager.go
+index 914d988..a9ab8ba 100644
+--- a/pkg/containermanager/containermanager.go
++++ b/pkg/containermanager/containermanager.go
+@@ -23,6 +23,7 @@ import (
+ 	"context"
+ 	"fmt"
+ 	"os"
++	"os/exec"
+ 	"regexp"
+ 	"runtime"
+ 	"slices"
+@@ -413,9 +414,30 @@ func FilterEnvVars() []string {
+ 		result = append(result, env)
+ 	}
+ 
++	if _, configured := os.LookupEnv("GTK_USE_PORTAL"); !configured && desktopPortalSettingsAvailable() {
++		result = append(result, "GTK_USE_PORTAL=1")
++	}
++
+ 	return result
+ }
+ 
++func desktopPortalSettingsAvailable() bool {
++	if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
++		return false
++	}
++
++	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
++	defer cancel()
++
++	cmd := exec.CommandContext(ctx, "gdbus", "call", "--session",
++		"--dest", "org.freedesktop.portal.Desktop",
++		"--object-path", "/org/freedesktop/portal/desktop",
++		"--method", "org.freedesktop.portal.Settings.Read",
++		"org.gnome.desktop.wm.preferences", "button-layout")
++
++	return cmd.Run() == nil
++}
++
+ // IsTTY returns true if both stdin and stdout are terminals.
+ // Mirrors the shell's: if [ ! -t 0 ] || [ ! -t 1 ]; then headless=1; fi
+ //

@@ -2,6 +2,7 @@ pkgname = "distrobox-latest"
 from = "git:release"
 source = "https://github.com/89luca89/distrobox.git"
 pkgver = "latest"
+pkgrel = "5"
 arch = ["amd64", "arm64"]
 packages = ["distrobox"]
 pkgdesc = "Run Linux distributions in containers integrated with the host"
@@ -9,9 +10,15 @@ url = "https://distrobox.it/"
 license = ["GPL-3.0-only"]
 buildsystem = "makefile"
 makedepends = ["golang-go", "git", "ca-certificates"]
-depends = ["podman | docker.io", "uidmap"]
+depends = ["podman | docker.io | docker-ce", "uidmap"]
 files = ["COPYING.md:/usr/share/doc/distrobox/COPYING.md"]
-patches = ["debian-go-build.patch"]
+patches = [
+    "debian-go-build.patch",
+    "desktop-export-name.patch",
+    "xdg-open-host-portal.patch",
+    "detect-exported-launchers.patch",
+    "gtk-portal-settings.patch",
+]
 
 [overrides]
 prepare = ["make GOTOOLCHAIN=auto download-modules"]

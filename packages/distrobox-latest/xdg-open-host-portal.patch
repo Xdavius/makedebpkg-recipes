@@ -1,0 +1,49 @@
+diff --git a/internal/inside-distrobox/assets/distrobox-host-exec b/internal/inside-distrobox/assets/distrobox-host-exec
+index dd96834..47afc32 100755
+--- a/internal/inside-distrobox/assets/distrobox-host-exec
++++ b/internal/inside-distrobox/assets/distrobox-host-exec
+@@ -136,6 +136,27 @@ if [ -z "${host_command}" ]; then
+ 	host_command="${distrobox_host_exec_default_command}"
+ fi
+ 
++if [ "$(basename "${host_command}")" = "xdg-open" ] && [ "$#" -eq 1 ]; then
++	case "$1" in
++		[fF][iI][lL][eE]:* | /* | ./* | ../*) ;;
++		[[:alpha:]]*:*)
++			if command -v gdbus > /dev/null 2>&1; then
++				portal_bus="unix:path=/run/user/$(id -ru)/bus"
++				if [ -S "/run/host/run/user/$(id -ru)/bus" ]; then
++					portal_bus="unix:path=/run/host/run/user/$(id -ru)/bus"
++				fi
++				if gdbus call --timeout 5 --address "${portal_bus}" \
++					--dest org.freedesktop.portal.Desktop \
++					--object-path /org/freedesktop/portal/desktop \
++					--method org.freedesktop.portal.OpenURI.OpenURI \
++					"" "$1" '{}' > /dev/null 2>&1; then
++					exit 0
++				fi
++			fi
++			;;
++	esac
++fi
++
+ if [ "$(id -ru)" -ne 0 ]; then
+ 	if command -v sudo 2> /dev/null > /dev/null; then
+ 		sudo_command="sudo"
+diff --git a/internal/inside-distrobox/assets/distrobox-init b/internal/inside-distrobox/assets/distrobox-init
+index 08fabea..2caffd3 100755
+--- a/internal/inside-distrobox/assets/distrobox-init
++++ b/internal/inside-distrobox/assets/distrobox-init
+@@ -1951,10 +1951,8 @@ SHELL="$(command -v "${shell_pkg}")"
+ # continue in that case
+ /usr/bin/distrobox-host-exec -Y test 2> /dev/null > /dev/null || :
+ 
+-# If xdg-open is not present and we don't have an init system, do a link of it.
+-# This is handy to handle opening of links, files and apps from inside the container
+-# into the host.
+-if [ "${init}" -eq 0 ] && ! command -v xdg-open; then
++if [ "${init}" -eq 0 ] &&
++	{ [ ! -e /usr/local/bin/xdg-open ] && [ ! -L /usr/local/bin/xdg-open ]; }; then
+ 	mkdir -p /usr/local/bin/
+ 	ln -sf /usr/bin/distrobox-host-exec /usr/local/bin/xdg-open
+ fi
