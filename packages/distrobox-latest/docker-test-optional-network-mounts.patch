@@ -1,0 +1,31 @@
+Description: Account for optional host network files in the Docker command test
+ The provider skips these mounts when their source files are absent, as
+ can happen in a build chroot. Check the full command with the mounts
+ appropriate to the test environment.
+--- a/pkg/containermanager/providers/docker_internal_test.go
++++ b/pkg/containermanager/providers/docker_internal_test.go
+@@ -81,6 +81,14 @@
+ 	selinuxVolume := ""
+ 	if containermanager.PathExists("/sys/fs/selinux") {
+ 		selinuxVolume = " --volume /sys/fs/selinux"
++	}
++
++	// A build chroot can omit network files that exist on a normal host.
++	var networkVolumes strings.Builder
++	for _, path := range []string{"/etc/hosts", "/etc/resolv.conf"} {
++		if containermanager.PathExists(path) {
++			networkVolumes.WriteString(" --volume " + path + ":" + path + ":ro")
++		}
+ 	}
+ 
+ 	// Group forwarding mirrors os.Getgroups(), which varies by host.
+@@ -127,8 +135,7 @@
+  --volume /dev/null:/dev/ptmx
+  ` + selinuxVolume + `
+  --volume /var/log/journal
+- --volume /etc/hosts:/etc/hosts:ro
+- --volume /etc/resolv.conf:/etc/resolv.conf:ro
++ ` + networkVolumes.String() + `
+  --volume /dev/null:/run/.distrobox.rootless:ro
+  ` + groupAddFlags.String() + `
+  --volume /path/to/my-volume:/var/local/my-volume:ro

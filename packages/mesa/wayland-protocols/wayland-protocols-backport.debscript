@@ -5,3 +5,4 @@ repology = ["project: wayland-protocols"]
 target = "trixie"
 arch = ["all"]
 debian_backports = true
+patches = ["trixie-wayland-scanner.patch"]

@@ -1,12 +1,12 @@
-pkgname = "libstrangle"
-from = "git:tag:0.1.1"
+pkgname = "libstrangle-latest"
+from = "git:tag"
 source = "https://gitlab.com/torkel104/libstrangle.git"
-pkgver = "0.1.1"
+pkgver = "latest"
 pkgrel = "4"
 repology = ["project: libstrangle"]
-sha256 = "9d0bae781661e0c3bf23a4a784601e5b94102bd00828ad17504d50415de9a587"
 target = "trixie"
 arch = ["amd64", "i386"]
+packages = ["libstrangle"]
 coinstallable = true
 pkgdesc = "Simple FPS Limiter"
 url = "https://gitlab.com/torkel104/libstrangle"

@@ -12,8 +12,8 @@ Depuis la racine du dépôt, utilisez directement le moteur `makedebpkg`.
 Par exemple, pour libstrangle sur Debian 13 :
 
 ```sh
-makedebpkg --validate packages/libstrangle/libstrangle.debscript
-makedebpkg --suite trixie --arch amd64 packages/libstrangle/libstrangle.debscript
+makedebpkg --validate packages/libstrangle-latest/libstrangle-latest.debscript
+makedebpkg --suite trixie --arch amd64 packages/libstrangle-latest/libstrangle-latest.debscript
 ```
 
 ## Entretenir les recettes

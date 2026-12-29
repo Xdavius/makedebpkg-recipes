@@ -17,6 +17,7 @@ patches = [
     "desktop-export-name.patch",
     "xdg-open-host-portal.patch",
     "detect-exported-launchers.patch",
+    "docker-test-optional-network-mounts.patch",
     # "gtk-portal-settings.patch", # Retained for reference. Use sync_gtk_button_layout in .distroboxrc instead.
     "gtk-button-layout-sync.patch",
 ]

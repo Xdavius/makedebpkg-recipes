@@ -1,0 +1,104 @@
+Description: Build and test protocols with Trixie's Wayland scanner
+ The 1.23 scanner predates the frozen interface attribute. Keep strict
+ validation for other protocols and compile all test programs. The
+ installed XML stays identical to the upstream source.
+Forwarded: not-needed
+--- a/debian/control
++++ b/debian/control
+@@ -5,7 +5,7 @@
+            Emilio Pozuelo Monfort <pochu@debian.org>,
+            Dylan Aïssi <daissi@debian.org>
+ Build-Depends: debhelper-compat (= 13),
+-               libwayland-dev (>= 1.25.0),
++               libwayland-dev (>= 1.23.1),
+                meson (>= 0.58.0),
+                pkgconf
+ Standards-Version: 4.7.4
+--- a/meson.build
++++ b/meson.build
+@@ -9,7 +9,7 @@
+ fs = import('fs')
+ 
+ dep_scanner = dependency('wayland-scanner',
+-    version: get_option('tests') ? '>=1.25.0' : '>=1.22.90',
++    version: get_option('tests') ? '>=1.23.1' : '>=1.22.90',
+     required: get_option('tests'),
+     native: true,
+     fallback: 'wayland'
+--- a/tests/meson.build
++++ b/tests/meson.build
+@@ -5,12 +5,25 @@
+ 	dependency('wayland-server'),
+ ]
+ 
++# The scanner shipped in Trixie does not recognise the frozen interface attribute.
++legacy_scanner = dep_scanner.version().version_compare('<1.25.0')
++frozen_protocols = [
++	'staging/color-management/color-management-v1.xml',
++	'staging/ext-image-capture-source/ext-image-capture-source-v1.xml',
++]
++protocol_scan_flags = {}
++
+ # Check that each protocol passes through the scanner
+ foreach protocol_file : protocol_files
+ 	protocol_path = join_paths(meson.project_source_root(), protocol_file)
+ 	test_name = 'scan-@0@'.format(protocol_file.underscorify())
++	scan_flags = ['--strict']
++	if legacy_scanner and protocol_file in frozen_protocols
++		scan_flags = []
++	endif
++	protocol_scan_flags += {protocol_file: scan_flags}
+ 	test(test_name, prog_scan_sh,
+-		args: protocol_path,
++		args: [protocol_path] + scan_flags,
+ 		env: [
+ 			'SCANNER=@0@'.format(prog_scanner.full_path()),
+ 		]
+@@ -42,9 +55,7 @@
+ 		client_header_path,
+ 		output: client_header_path,
+ 		input: protocol_path,
+-		command: [
+-			prog_scanner,
+-			'--strict',
++		command: [prog_scanner] + protocol_scan_flags[protocol_file] + [
+ 			'client-header',
+ 			'@INPUT@',
+ 			'@OUTPUT@',
+@@ -55,9 +66,7 @@
+ 		server_header_path,
+ 		output: server_header_path,
+ 		input: protocol_path,
+-		command: [
+-			prog_scanner,
+-			'--strict',
++		command: [prog_scanner] + protocol_scan_flags[protocol_file] + [
+ 			'server-header',
+ 			'@INPUT@',
+ 			'@OUTPUT@',
+@@ -68,9 +77,7 @@
+ 		code_path,
+ 		output: code_path,
+ 		input: protocol_path,
+-		command: [
+-			prog_scanner,
+-			'--strict',
++		command: [prog_scanner] + protocol_scan_flags[protocol_file] + [
+ 			'private-code',
+ 			'@INPUT@',
+ 			'@OUTPUT@',
+--- a/tests/scan.sh
++++ b/tests/scan.sh
+@@ -5,7 +5,8 @@
+ 	exit 77
+ fi
+ 
+-$SCANNER client-header --strict $1 /dev/null
+-$SCANNER server-header --strict $1 /dev/null
+-$SCANNER private-code --strict $1 /dev/null
+-$SCANNER public-code --strict $1 /dev/null
++protocol=$1
++shift
++for mode in client-header server-header private-code public-code; do
++	"$SCANNER" "$@" "$mode" "$protocol" /dev/null
++done
