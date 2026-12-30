@@ -1,0 +1,47 @@
+# Exemple fictif du schéma 1, pour un Debscript qui suit une release Git.
+# Le Debscript fournit le nom, le mode d’acquisition et les paquets déclarés.
+schema = 1
+recipe_sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+updated_at = "2026-12-30T09:30:00Z"
+
+# Valeurs communes résolues par la CI.
+pkgver = "2.4.1"
+ref = "v2.4.1"
+commit = "0123456789abcdef0123456789abcdef01234567"
+
+# Fichiers amont sélectionnés pour les paquets déclarés dans le Debscript.
+[package.outil]
+source.amd64 = "https://example.org/outils/outil/releases/v2.4.1/outil_2.4.1_amd64.deb"
+sha256.amd64 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+source.i386 = "https://example.org/outils/outil/releases/v2.4.1/outil_2.4.1_i386.deb"
+sha256.i386 = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+[package.outil-doc]
+source = "https://example.org/outils/outil/releases/v2.4.1/outil-doc_2.4.1_all.deb"
+sha256 = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+
+# Les suites vérifiées sont des codenames Debian. L’architecture est celle du build.
+[[verified]]
+suite = "trixie"
+arch = "amd64"
+verified_at = "2026-12-30T09:10:00Z"
+
+[[verified]]
+suite = "trixie"
+arch = "i386"
+verified_at = "2026-12-30T09:30:00Z"
+
+# Variante « from = url », à utiliser à la place du document ci-dessus.
+# L’URL reste dans le Debscript. La version, l’empreinte et la date décrivent
+# le fichier vérifié à cet instant et servent uniquement au catalogue.
+#
+# schema = 1
+# recipe_sha256 = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+# updated_at = "2026-12-30T10:00:00Z"
+# pkgver = "3.1.0"
+# sha256 = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+#
+# [[verified]]
+# suite = "trixie"
+# arch = "amd64"
+# verified_at = "2026-12-30T10:00:00Z"
