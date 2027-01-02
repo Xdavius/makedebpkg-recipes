@@ -95,9 +95,8 @@ déclarées dans les métadonnées et attendent une validation sur un runner ada
 
 Le job de publication avance `main` avec les recettes validées, leurs
 `.lock` et `index.toml`. Il vérifie les commits source et publié avant
-d’avancer la branche. La règle GitHub **Protect Main** exige une identité
-autorisée à écrire sur `main`. Le job utilise une GitHub App installée
-uniquement sur ce dépôt, autorisée par la règle, avec `Contents: write`.
-Configurer son ID dans `CATALOGUE_APP_ID` et sa clé dans le secret
-`CATALOGUE_APP_PRIVATE_KEY`. Tant que cette identité est absente, la CI
-conserve les résultats en artefact et signale la publication en attente.
+d’avancer la branche. Le job seul reçoit la clé de déploiement du dépôt via
+le secret `CATALOGUE_DEPLOY_KEY` de l’environnement GitHub
+`catalogue-publication`. La règle **Protect Main** autorise cette
+publication directe. La règle **Protect Main History** protège la branche
+contre les force-push et les suppressions, y compris pour la clé.

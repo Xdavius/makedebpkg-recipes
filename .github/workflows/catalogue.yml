@@ -106,6 +106,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment: catalogue-publication
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,33 +131,28 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-tomli-w
           python3 develop/ci/catalogue.py publish develop published catalogue-results/result.json "$SOURCE" "$PUBLISHED"
-      - name: Record pending publication
-        if: vars.CATALOGUE_APP_ID == ''
-        run: |
-          echo "Publication en attente de l’application GitHub autorisée sur main." >> "$GITHUB_STEP_SUMMARY"
-      - name: Authorize publication
-        if: vars.CATALOGUE_APP_ID != ''
-        id: app
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.CATALOGUE_APP_ID }}
-          private-key: ${{ secrets.CATALOGUE_APP_PRIVATE_KEY }}
-          permission-contents: write
       - name: Advance main
-        if: vars.CATALOGUE_APP_ID != ''
         working-directory: published
         env:
           SOURCE: ${{ needs.verify.outputs.source }}
-          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.CATALOGUE_DEPLOY_KEY }}
         run: |
-          gh auth setup-git
           actual=$(git ls-remote --exit-code origin refs/heads/develop | cut -f1)
           test "$actual" = "$SOURCE"
           if git diff --cached --quiet; then
             echo "Catalogue already up to date" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          test -n "$DEPLOY_KEY"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          unset DEPLOY_KEY
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i '$ssh_dir/key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$ssh_dir/known_hosts'"
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -m "Publish verified Debscript catalogue" -m "Source: $SOURCE"
-          git push origin HEAD:refs/heads/main
+          git push "git@github.com:$GITHUB_REPOSITORY.git" HEAD:refs/heads/main
