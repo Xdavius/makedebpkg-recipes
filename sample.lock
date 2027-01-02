@@ -45,3 +45,28 @@ verified_at = "2026-12-30T09:30:00Z"
 # suite = "trixie"
 # arch = "amd64"
 # verified_at = "2026-12-30T10:00:00Z"
+
+# Autres formes des champs de résolution, avec le même en-tête et les
+# mêmes entrées [[verified]]. Les exemples suivants décrivent deux recettes.
+#
+# Artefact APT, éventuelles versions différentes par architecture.
+# [target.trixie.package.outil]
+# pkgver.amd64 = "2.4.1-1"
+# source.amd64 = "https://example.org/debian/pool/outil_2.4.1-1_amd64.deb"
+# sha256.amd64 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+# pkgver.i386 = "2.4.0-1"
+# source.i386 = "https://example.org/debian/pool/outil_2.4.0-1_i386.deb"
+# sha256.i386 = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+#
+# Deux builds Git indépendants, avec des branches propres à chaque sortie.
+# [package.outil-mcu0]
+# pkgver = "0~git1798514907.0123456789ab"
+# ref = "refs/heads/main"
+# commit = "0123456789abcdef0123456789abcdef01234567"
+# sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+#
+# [package.outil-mcu1]
+# pkgver = "0~git1798514935.abcdef012345"
+# ref = "refs/heads/legacy-mcu1"
+# commit = "abcdef0123456789abcdef0123456789abcdef01"
+# sha256 = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"

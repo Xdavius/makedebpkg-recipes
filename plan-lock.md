@@ -14,9 +14,9 @@ pour rechercher les recettes et afficher les versions vérifiées.
   (`.debscript`, patches, fichiers auxiliaires, tests) et toutes les PR
   ciblent `develop`. Aucun fichier `.lock` ni index global n’est commité à la
   main sur `develop`.
-- **`main` (catalogue complet publié par la CI)** : contient l’état de `develop`
-  augmenté du fichier `<recette>.lock` à côté de chaque `<recette>.debscript`
-  et du fichier d’index global du dépôt à la racine.
+- **`main` (catalogue complet publié par la CI)** : contient le dernier état
+  validé des recettes proposées sur `develop`, avec un fichier `<recette>.lock`
+  à côté de chaque `<recette>.debscript` et l’index global à la racine.
 - **Règle Git** : `develop` ne fusionne jamais `main`. À chaque exécution, la CI
   part de `develop`, réinjecte les `.lock` valides déjà présents sur `main`,
   met à jour uniquement ce qui a changé et validé son build, génère l’index,
@@ -28,10 +28,12 @@ pour rechercher les recettes et afficher les versions vérifiées.
 
 ## 2. Format des verrous (`.lock`)
 
-Emplacement : `packages/<nom>/<nom>.lock` à côté de `<nom>.debscript`.
+Le `.lock` reprend le chemin du `.debscript` avec l’extension `.lock`.
+Cela vaut aussi pour les recettes imbriquées, par exemple
+`packages/mesa/libdrm/libdrm-backport.lock`.
 
 - [x] Choisir le format **TOML**, comme pour les `.debscript`.
-- [ ] Figer le schéma versionné (`schema = 1`). Le moteur lit d’abord le
+- [x] Figer le schéma versionné (`schema = 1`). Le moteur lit d’abord le
   `.debscript`, qui fournit `pkgname`, `from`, `type`, les cibles et les autres
   champs déclaratifs. Le `.lock` complète la recette avec les résultats de la
   résolution et de la vérification en CI. Les valeurs d’entrée déjà fixées,
@@ -48,12 +50,22 @@ Emplacement : `packages/<nom>/<nom>.lock` à côté de `<nom>.debscript`.
     recette. Placer une valeur commune au niveau partagé et écrire les
     surcharges uniquement là où la résolution diffère. Pour une résolution
     propre à une suite, reprendre cette structure sous `[target.<codename>]`.
+    Appliquer les niveaux commun, sous-paquet, suite, puis sous-paquet dans
+    la suite. À chaque niveau, la clé de l’architecture choisie prime sur
+    la clé `all`.
   - Ajouter `commit` et, lorsqu’il a été résolu, `ref` pour Git. Le moteur
     déduit le mode d’acquisition à partir de `from` et des champs de la recette.
     Pour les sources Debian, `source` et `sha256` désignent le `.dsc` résolu,
     et `[sources.<fichier>]` contient les URLs et empreintes des fichiers associés.
   - `[[verified]]` enregistre `suite`, `arch` et `verified_at` pour chaque cible
     validée par la CI, avec les codenames Debian réels (`trixie`, `forky`, etc.).
+    Une cible est le couple `(suite, arch)` de l’environnement de build.
+    Un paquet de sortie `Architecture: all` ne change pas cette valeur.
+  - Une empreinte `recipe_sha256` couvre une seule révision des entrées locales
+    de la recette. Si elle change, les validations de l’ancien verrou ne sont
+    pas réutilisables pour cette révision. Si seule la résolution amont change,
+    une validation reste réutilisable quand les entrées résolues pour cette
+    cible sont identiques.
   - Voir [sample.lock](sample.lock) pour un exemple de sous-paquets et la
     variante `from = "url"`. Pour cette variante, l’URL reste dans le `.debscript`.
 - [ ] Couvrir les familles de recettes :
@@ -82,13 +94,13 @@ Emplacement : `packages/<nom>/<nom>.lock` à côté de `<nom>.debscript`.
   - **Statiques / Épinglées** : `debian-backports-repo`,
     `debian-fastforward-repo`, `nvidia-repo`, `debstall` — version et
     empreintes figées, contrôle périodique de validité.
-- [ ] Prendre en charge les verrous par sous-paquet (`[package.<nom>]`) et par
+- [x] Prendre en charge les verrous par sous-paquet (`[package.<nom>]`) et par
   architecture pour les recettes multi-sorties (`brave-latest-deb`,
   `aic8800d80-dkms-git`, `rust-latest-bin`).
 
 ## 3. Travaux côté `makedebpkg` (moteur Rust)
 
-- [ ] **Comportement par défaut** : `makedebpkg chemin/recette.debscript`
+- [x] **Comportement par défaut** : `makedebpkg chemin/recette.debscript`
   cherche `chemin/recette.lock` sur disque, quelle que soit la branche.
   - **Verrou présent** : le moteur lit le fichier local, utilise les sources
     verrouillées et vérifie leurs empreintes, sauf pour `from = "url"`.
@@ -99,13 +111,14 @@ Emplacement : `packages/<nom>/<nom>.lock` à côté de `<nom>.debscript`.
   - **Exception `from = "url"`** : le moteur utilise toujours le fichier courant
     à l’URL. Le `.lock` sert au catalogue et un écart avec la version ou
     l’empreinte observée par la CI ne fait pas échouer le build.
-- [ ] **Nouvelles options CLI** :
+- [x] **Nouvelles options CLI** :
   - `--resolve` : résout les versions, URLs, commits et empreintes amont et
     calcule l’empreinte des fichiers locaux. Pour `from = "url"`, il récupère
     le fichier courant, en lit la version et calcule son SHA-256. Il produit
     un résultat TOML sans créer de chroot ni lancer de build.
   - `--lock` : construit avec la résolution TOML issue de `--resolve` quand la
-    CI la fournit. En invocation autonome, il résout les sources lui-même.
+    CI la fournit avec `--resolution FICHIER`. En invocation autonome, il
+    résout les sources lui-même.
     Il écrit `<recette>.lock` après réussite du build. Pour `from = "url"`, il
     utilise toujours l’URL courante et relève la version et l’empreinte du
     fichier réellement utilisé.
@@ -115,10 +128,10 @@ Emplacement : `packages/<nom>/<nom>.lock` à côté de `<nom>.debscript`.
   - `--no-lock` : force la résolution à la volée quand un `.lock` est déjà
     présent, par exemple pour tester une recette depuis `main`. `--refresh`
     conserve son rôle d’actualisation du cache de métadonnées.
-- [ ] **Gestion des échecs et retraits rapides** : signaler clairement toute
+- [x] **Gestion des échecs et retraits rapides** : signaler clairement toute
   divergence entre une URL/empreinte verrouillée et la ressource distante
   pour les sources dont le verrou sert au build.
-- [ ] **Priorité de suite cible et alias `stable`/`testing`** :
+- [x] **Priorité de suite cible et alias `stable`/`testing`** :
   - Appliquer `--suite` → `target` → config → hôte (suppression du conflit
     bloquant entre `--suite` et `target`).
   - Résoudre les alias symboliques (`stable`, `testing`) vers leur codename
@@ -128,7 +141,7 @@ Emplacement : `packages/<nom>/<nom>.lock` à côté de `<nom>.debscript`.
   sections `[target.<codename>]` (ex. `[target.trixie]` pour `patches`,
   `makedepends`, `extradepends`) afin d’éviter de dupliquer toute une recette
   entre `trixie` et `forky`.
-- [ ] **Manifeste Rust** : supporter `channel-rust-stable.toml` pour résoudre
+- [x] **Manifeste Rust** : supporter `channel-rust-stable.toml` pour résoudre
   ensemble les 6 sorties de `rust-latest-bin` et leurs empreintes.
 
 ## 4. Travaux côté CI (runner Debian Stable)
@@ -147,7 +160,10 @@ Emplacement : `packages/<nom>/<nom>.lock` à côté de `<nom>.debscript`.
      ainsi que l’empreinte des fichiers locaux, avec le verrou publié. Elle
      retient les recettes nouvelles ou modifiées et les cibles encore jamais
      vérifiées. Pour `from = "url"`, un nouveau SHA-256 suffit même si la
-     version est identique.
+     version est identique. Les dates de résolution et de vérification ne
+     participent pas à la comparaison. Une résolution différente pour un
+     prérequis local déclenche aussi la vérification des recettes qui
+     l’utilisent sur cette cible.
   2. **Construire et vérifier.** Pour les recettes et cibles retenues,
      `makedebpkg --lock` reçoit le fichier produit à l’étape 1 et lance le
      build dans l’ordre des prérequis locaux (ex. groupe `mesa`). Le fichier
@@ -159,10 +175,15 @@ Emplacement : `packages/<nom>/<nom>.lock` à côté de `<nom>.debscript`.
   3. **Résumer et publier.** Le *Job Summary* liste les recettes mises à jour,
      celles déjà à jour et les échecs avec la suite, l’architecture et un
      lien vers le journal du build. Générer `index.toml` avec les résultats
-     validés. En cas d’échec, reprendre l’entrée précédente et ses fichiers
-     publiés (recette, entrées locales et `.lock`). Une nouvelle recette
-     entre dans l’index après sa première validation. Publier automatiquement
-     sur `main` les changements validés, avec leurs verrous et l’index.
+     validés. Une mise à jour peut remplacer l’état publié d’une recette
+     quand toutes les cibles précédemment publiées sont couvertes par une
+     validation encore applicable ou par un nouveau build réussi. Si une
+     cible requise échoue, reprendre l’entrée précédente et ses fichiers
+     publiés (recette, entrées locales et `.lock`). L’échec d’une nouvelle
+     cible laisse cette cible hors de `verified`. Une nouvelle recette entre
+     dans l’index après sa première validation. Publier automatiquement sur
+     `main` les changements validés, avec leurs verrous et l’index, dans un
+     même commit.
 - [ ] Gérer les architectures non natives du runner (ex. `i386` fonctionne en
   chroot sur `amd64` ; définir la stratégie de vérification pour `arm64`).
 
@@ -188,3 +209,22 @@ les échecs de mise à jour dans son résumé d’exécution.
     sous-paquet si différent, `arch`, `optional_group`)
 - [ ] Écrire un générateur d’index qui combine les métadonnées statiques de
   `makedebpkg` et les `.lock` validés, avec validation de schéma en CI.
+
+## 6. Validation côté moteur
+
+- [x] Figer le schéma 1 avec des exemples pour une recette à URL mobile, un
+  artefact APT décliné par architecture et une recette à plusieurs références
+  Git comme `aic8800d80-dkms-git`. Préciser l’héritage des valeurs entre les
+  niveaux commun, suite, sous-paquet et architecture.
+- [x] Calculer `recipe_sha256` avec `makedebpkg --recipe-sha256` à partir des
+  entrées locales déclarées. Couvrir le chemin relatif, le contenu et le bit
+  d’exécution du propriétaire suivi par Git. Vérifier qu’un déplacement du clone conserve l’empreinte et
+  qu’un changement de patch la modifie.
+- [x] Lire et vérifier le schéma 1 dans `makedebpkg --validate`. Contrôler les
+  cibles vérifiées et signaler un verrou périmé quand le fichier est présent.
+- [x] Valider les champs de résolution et appliquer les valeurs verrouillées
+  à l’acquisition des sources. Vérifier que Discord continue à utiliser son
+  URL courante. Écrire le verrou atomiquement après le build.
+- [ ] Rejouer `--resolve`, `--lock --resolution` puis `--locked` sur un runner
+  Debian qui autorise la création des chroots. Vérifier la réutilisation des
+  sources et la conservation d’un verrou valide après un échec.

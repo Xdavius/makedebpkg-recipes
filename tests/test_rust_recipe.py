@@ -16,7 +16,7 @@ class RustRecipeTests(unittest.TestCase):
         self.assertEqual(recipe["pkgname"], "rust-latest-bin")
         self.assertEqual(recipe["pkgver"], "latest")
         self.assertEqual(recipe["type"], "binary")
-        self.assertEqual(recipe["repology"], ["project: rust"])
+        self.assertEqual(recipe["rust_manifest"], "https://static.rust-lang.org/dist/channel-rust-stable.toml")
         self.assertEqual(recipe["sha256"], "remote:${source}.sha256")
         self.assertEqual(recipe["arch"], ["amd64", "i386"])
         self.assertEqual(recipe["packages"], list(COMPONENTS))

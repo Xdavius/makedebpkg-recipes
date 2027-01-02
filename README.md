@@ -24,7 +24,8 @@ Commencer par `pkgname`, puis `from` et `source` quand ils s’appliquent.
 Enchaîner avec le type et la version, la suite et les sorties, la description,
 puis la construction, les dépendances et les fichiers installés. Omettre
 `target` lorsque la suite peut venir de la ligne de commande, de la
-configuration ou de l’hôte. Un `target` explicite fixe la suite de construction.
+configuration ou de l’hôte. La priorité est `--suite`, puis `target`, la
+configuration et enfin la suite de l’hôte.
 
 Les noms de recettes indiquent leur mode d’acquisition et de suivi. Les suffixes
 suivants sont recommandés.

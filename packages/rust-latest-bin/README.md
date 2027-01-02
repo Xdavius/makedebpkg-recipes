@@ -1,10 +1,10 @@
 # Rust natif : une recette, six paquets
 
 `rust-latest-bin` reconditionne les composants binaires officiels de la dernière
-version stable signalée par Repology pour Debian 13. Le moteur résout les URL
-avec `${pkgver}` puis récupère les empreintes officielles `.sha256` sur le
-serveur Rust. Les métadonnées sont mises en cache et `--refresh` force leur
-actualisation. Les archives sont vérifiées avant extraction.
+version stable pour Debian 13. Le moteur lit la version, les URL et les
+empreintes des six archives dans le même manifeste officiel
+`channel-rust-stable.toml`. Il vérifie les archives avant extraction.
+`--refresh` actualise le manifeste en cache.
 
 La recette produit ensemble `rustc`, `cargo`, `rustfmt`, `rust-clippy`,
 `rust-src` et `libstd-rust-dev`. Les composants dépendant du compilateur
