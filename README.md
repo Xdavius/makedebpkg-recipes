@@ -76,3 +76,28 @@ Une URL HTTPS mobile pour un `.deb` avec `pkgver = "latest"` et
 `sha256 = "skip"` suit la version lue du paquet. Le SHA256 calculé vérifie
 l’intégrité du cache ; l’authenticité du téléchargement repose sur HTTPS.
 Les recettes à version fixe doivent être mises à jour explicitement.
+
+## Vérification et publication du catalogue
+
+Le workflow [Catalogue Debscript](.github/workflows/catalogue.yml) s’exécute
+sur les pushes vers `develop`, chaque jour à 03 h 37 UTC et à la demande.
+Le mode manuel `smoke_only` vérifie le parcours natif
+`--resolve` → `--lock --resolution` → `--locked` dans un chroot Debian.
+
+La CI vise Debian stable et testing, en amd64 et en i386 pour les recettes
+qui déclarent cette architecture. Les recettes à suite fixe gardent leur
+cible. Le résumé du job recense les mises à jour et les échecs par cible.
+L’artefact `catalogue-logs` contient les journaux des recettes et
+`catalogue-candidates` contient le résultat vérifié utilisé par le job de
+publication. Une recette ou un prérequis dont la mise à jour échoue peut
+conserver le dernier ensemble publié. Les architectures arm64 restent
+déclarées dans les métadonnées et attendent une validation sur un runner adapté.
+
+Le job de publication avance `main` avec les recettes validées, leurs
+`.lock` et `index.toml`. Il vérifie les commits source et publié avant
+d’avancer la branche. La règle GitHub **Protect Main** exige une identité
+autorisée à écrire sur `main`. Le job utilise une GitHub App installée
+uniquement sur ce dépôt, autorisée par la règle, avec `Contents: write`.
+Configurer son ID dans `CATALOGUE_APP_ID` et sa clé dans le secret
+`CATALOGUE_APP_PRIVATE_KEY`. Tant que cette identité est absente, la CI
+conserve les résultats en artefact et signale la publication en attente.

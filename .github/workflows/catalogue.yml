@@ -1,0 +1,162 @@
+name: Catalogue Debscript
+
+on:
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+    inputs:
+      smoke_only:
+        description: Run only the native lock smoke test
+        type: boolean
+        default: false
+
+concurrency:
+  group: debscript-catalogue
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ENGINE_REV: 794b6f50e7a762a8af66403be356a906c66e0b9c
+
+jobs:
+  verify:
+    name: Resolve and build on Debian
+    if: github.ref_name == 'develop' || github.ref_name == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    container:
+      image: debian:stable-slim
+      options: --privileged
+    outputs:
+      source: ${{ steps.refs.outputs.source }}
+      published: ${{ steps.refs.outputs.published }}
+    steps:
+      - name: Install native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            arch-test build-essential ca-certificates cargo curl debian-archive-keyring git \
+            mmdebstrap python3 python3-tomli-w uidmap util-linux squashfs-tools xz-utils
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'develop' }}
+          fetch-depth: 0
+          path: develop
+          persist-credentials: false
+      - name: Record input commits
+        id: refs
+        working-directory: develop
+        run: |
+          echo "source=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "published=$(git rev-parse refs/remotes/origin/main)" >> "$GITHUB_OUTPUT"
+          git worktree add --detach ../published refs/remotes/origin/main
+      - uses: actions/checkout@v4
+        with:
+          repository: Xdavius/makedebpkg
+          ref: ${{ env.ENGINE_REV }}
+          path: engine
+          persist-credentials: false
+      - name: Build the pinned engine
+        working-directory: engine
+        run: cargo build --locked --release -p makedebpkg
+      - name: Verify the native lock workflow
+        run: |
+          mkdir -p "$RUNNER_TEMP/lock-smoke"
+          cd "$RUNNER_TEMP/lock-smoke"
+          cat > smoke.debscript <<'SCRIPT'
+          pkgname = "makedebpkg-catalogue-smoke"
+          type = "meta"
+          pkgver = "1.0"
+          arch = ["all"]
+          pkgdesc = "Catalogue CI smoke test"
+          SCRIPT
+          engine="$GITHUB_WORKSPACE/engine/target/release/makedebpkg"
+          "$engine" --resolve --suite stable --arch amd64 --cache-dir "$RUNNER_TEMP/catalogue-cache" smoke.debscript > smoke.toml
+          "$engine" --lock --resolution smoke.toml --suite stable --arch amd64 --cache-dir "$RUNNER_TEMP/catalogue-cache" --output-dir first smoke.debscript
+          "$engine" --validate smoke.debscript
+          "$engine" --locked --suite stable --arch amd64 --cache-dir "$RUNNER_TEMP/catalogue-cache" --output-dir second smoke.debscript
+      - name: Verify catalogue candidates
+        if: inputs.smoke_only != true
+        run: |
+          python3 develop/ci/catalogue.py build develop published catalogue-results \
+            "$GITHUB_WORKSPACE/engine/target/release/makedebpkg" "$RUNNER_TEMP/catalogue-cache"
+      - name: Upload catalogue candidates
+        if: inputs.smoke_only != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-candidates
+          path: catalogue-results/result.json
+          if-no-files-found: error
+      - name: Upload recipe logs
+        if: always() && inputs.smoke_only != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-logs
+          path: catalogue-results/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    name: Publish catalogue on main
+    if: inputs.smoke_only != true
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.source }}
+          path: develop
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          path: published
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalogue-candidates
+          path: catalogue-results
+      - name: Apply verified recipes and generate index.toml
+        env:
+          SOURCE: ${{ needs.verify.outputs.source }}
+          PUBLISHED: ${{ needs.verify.outputs.published }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-tomli-w
+          python3 develop/ci/catalogue.py publish develop published catalogue-results/result.json "$SOURCE" "$PUBLISHED"
+      - name: Record pending publication
+        if: vars.CATALOGUE_APP_ID == ''
+        run: |
+          echo "Publication en attente de l’application GitHub autorisée sur main." >> "$GITHUB_STEP_SUMMARY"
+      - name: Authorize publication
+        if: vars.CATALOGUE_APP_ID != ''
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.CATALOGUE_APP_ID }}
+          private-key: ${{ secrets.CATALOGUE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Advance main
+        if: vars.CATALOGUE_APP_ID != ''
+        working-directory: published
+        env:
+          SOURCE: ${{ needs.verify.outputs.source }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          gh auth setup-git
+          actual=$(git ls-remote --exit-code origin refs/heads/develop | cut -f1)
+          test "$actual" = "$SOURCE"
+          if git diff --cached --quiet; then
+            echo "Catalogue already up to date" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Publish verified Debscript catalogue" -m "Source: $SOURCE"
+          git push origin HEAD:refs/heads/main

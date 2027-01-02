@@ -149,7 +149,7 @@ Cela vaut aussi pour les recettes imbriquées, par exemple
 - [ ] **Runner Debian Stable** : profiter de `mmdebstrap` + `OverlayFS` natifs
   et, si le runner est persistant, conserver `--prepare-bases` et le cache APT
   entre les exécutions.
-- [ ] **Déclencheurs et matrice de suites** : `push` sur `develop`, `schedule`
+- [x] **Déclencheurs et matrice de suites** : `push` sur `develop`, `schedule`
   périodique (ex. quotidien) et `workflow_dispatch`. Piloter la matrice avec
   `stable` et `testing` (résolus en codenames réels `trixie`/`forky` au début
   du run) pour ne pas modifier le workflow à chaque sortie Debian.
@@ -207,7 +207,7 @@ les échecs de mise à jour dans son résumé d’exécution.
     `local_prerequisites` (dépendances vers d’autres recettes locales)
   - `[[recipes.packages]]` pour les sorties binaires produites (`name`, `pkgver` propre au
     sous-paquet si différent, `arch`, `optional_group`)
-- [ ] Écrire un générateur d’index qui combine les métadonnées statiques de
+- [x] Écrire un générateur d’index qui combine les métadonnées statiques de
   `makedebpkg` et les `.lock` validés, avec validation de schéma en CI.
 
 ## 6. Validation côté moteur
