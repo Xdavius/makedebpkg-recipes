@@ -153,6 +153,9 @@ Cela vaut aussi pour les recettes imbriquées, par exemple
   périodique (ex. quotidien) et `workflow_dispatch`. Piloter la matrice avec
   `stable` et `testing` (résolus en codenames réels `trixie`/`forky` au début
   du run) pour ne pas modifier le workflow à chaque sortie Debian.
+  Les pushes qui touchent `packages/` ciblent les Debscripts et les entrées
+  locales modifiés, ainsi que leurs dépendants. Les passages quotidiens
+  tournent dans les tranches du catalogue.
 - [ ] **Pipeline de mise à jour en trois étapes** :
   1. **Résoudre.** Partir de `develop` et lire les verrous publiés sur `main`.
      `makedebpkg --resolve` produit un fichier TOML temporaire pour chaque
@@ -166,7 +169,7 @@ Cela vaut aussi pour les recettes imbriquées, par exemple
      l’utilisent sur cette cible.
   2. **Construire et vérifier.** Pour les recettes et cibles retenues,
      `makedebpkg --lock` reçoit le fichier produit à l’étape 1 et lance le
-     build dans l’ordre des prérequis locaux (ex. groupe `mesa`). Le fichier
+     build dans l’ordre des prérequis locaux. Le fichier
      temporaire est accessible dans le même job ou transmis comme artefact
      de la même exécution CI entre deux jobs. Un build réussi produit les
      `.deb` pour la vérification et le nouveau `.lock`. Pour `from = "url"`,
@@ -186,6 +189,31 @@ Cela vaut aussi pour les recettes imbriquées, par exemple
      même commit.
 - [ ] Gérer les architectures non natives du runner (ex. `i386` fonctionne en
   chroot sur `amd64` ; définir la stratégie de vérification pour `arm64`).
+
+### Exécution par recette pour les grands catalogues
+
+- [x] Identifier chaque unité de travail par le chemin du `.debscript`.
+  Deux Debscripts dans le même dossier ont chacun leur résolution, leur
+  résultat et leur verrou. Les couples suite et architecture restent des
+  validations de cette recette.
+- [x] Borner le nombre de recettes par passage. Les pushes
+  ajoutent les recettes touchées et les dépendants qui doivent être revérifiés.
+  Le passage quotidien ajoute les recettes dont le contrôle amont est dû.
+  Démarrer au plus 32 recettes par passage avec huit jobs simultanés.
+  Conserver les résultats réussis dans des artefacts par recette.
+- [ ] Utiliser le graphe des prérequis pour ordonner les builds. Un prérequis
+  déjà vérifié pour la même résolution et la même cible peut fournir ses
+  binaires au build suivant. Un échec bloque ses dépendants directs et
+  transitifs, tandis que les recettes indépendantes continuent.
+- [x] Sélectionner les recettes publiables individuellement à la fin du
+  passage. Sérialiser les écritures sur `main` et appliquer chaque résultat
+  au snapshot vérifié, en mettant à jour la recette, ses entrées locales,
+  son verrou et son entrée dans `index.toml`. Vérifier les empreintes et les
+  verrous de prérequis au moment de publier.
+  Si une entrée locale partagée change et rend périmé le verrou d’une autre
+  recette publiée, attendre sa validation avant de remplacer cette entrée.
+- [x] Consolider les échecs dans un seul résumé du workflow, après la
+  publication des recettes validées. Les journaux restent par recette.
 
 ## 5. Index global du dépôt
 
