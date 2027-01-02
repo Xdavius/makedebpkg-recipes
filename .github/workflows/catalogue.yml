@@ -3,6 +3,7 @@ name: Catalogue Debscript
 on:
   push:
     branches: [develop]
+    paths: ['packages/**']
   schedule:
     - cron: '37 3 * * *'
   workflow_dispatch:
@@ -23,16 +24,18 @@ env:
   ENGINE_REV: 794b6f50e7a762a8af66403be356a906c66e0b9c
 
 jobs:
-  verify:
-    name: Resolve and build on Debian
+  prepare:
+    name: Plan catalogue and build engine
     if: github.ref_name == 'develop' || github.ref_name == 'main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    timeout-minutes: 30
     container:
       image: debian:stable-slim
       options: --privileged
     outputs:
       source: ${{ steps.refs.outputs.source }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
       published: ${{ steps.refs.outputs.published }}
     steps:
       - name: Install native build tools
@@ -79,38 +82,98 @@ jobs:
           "$engine" --lock --resolution smoke.toml --suite stable --arch amd64 --cache-dir "$RUNNER_TEMP/catalogue-cache" --output-dir first smoke.debscript
           "$engine" --validate smoke.debscript
           "$engine" --locked --suite stable --arch amd64 --cache-dir "$RUNNER_TEMP/catalogue-cache" --output-dir second smoke.debscript
-      - name: Verify catalogue candidates
+      - name: Plan the recipe jobs
+        id: plan
         if: inputs.smoke_only != true
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+          ITERATION: ${{ github.run_number }}
+          EVENT: ${{ github.event_name }}
         run: |
-          python3 develop/ci/catalogue.py build develop published catalogue-results \
-            "$GITHUB_WORKSPACE/engine/target/release/makedebpkg" "$RUNNER_TEMP/catalogue-cache"
-      - name: Upload catalogue candidates
+          mkdir -p catalogue-plan
+          if [ "$EVENT" = schedule ]; then
+            ITERATION=$(( $(date -u +%s) / 86400 ))
+          fi
+          python3 develop/ci/catalogue.py plan develop published catalogue-plan/work.json \
+            --changed-since "$PUSH_BEFORE" --iteration "$ITERATION"
+          python3 -c 'import json; p=json.load(open("catalogue-plan/work.json")); print("matrix="+json.dumps(p["recipes"])); print("count="+str(len(p["recipes"])))' >> "$GITHUB_OUTPUT"
+          tar -cf catalogue-plan/engine.tar -C engine/target/release makedebpkg
+      - name: Upload plan and engine
         if: inputs.smoke_only != true
         uses: actions/upload-artifact@v4
         with:
-          name: catalogue-candidates
-          path: catalogue-results/result.json
+          name: catalogue-plan
+          path: catalogue-plan/
           if-no-files-found: error
-      - name: Upload recipe logs
-        if: always() && inputs.smoke_only != true
+
+  recipe:
+    name: ${{ matrix.recipe }}
+    if: inputs.smoke_only != true && needs.prepare.outputs.count != '0'
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        recipe: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    container:
+      image: debian:stable-slim
+      options: --privileged
+    steps:
+      - name: Install native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            arch-test ca-certificates curl debian-archive-keyring git mmdebstrap \
+            python3 python3-tomli-w uidmap util-linux squashfs-tools xz-utils
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source }}
+          path: develop
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.published }}
+          path: published
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalogue-plan
+          path: catalogue-plan
+      - name: Verify this recipe
+        env:
+          RECIPE: ${{ matrix.recipe }}
+        run: |
+          tar -xf catalogue-plan/engine.tar -C catalogue-plan
+          python3 develop/ci/catalogue.py build-recipe develop published recipe-result \
+            "$GITHUB_WORKSPACE/catalogue-plan/makedebpkg" "$RUNNER_TEMP/catalogue-cache" "$RECIPE"
+      - name: Upload recipe result and logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: catalogue-logs
-          path: catalogue-results/logs/
+          name: recipe-${{ strategy.job-index }}
+          path: recipe-result/
           if-no-files-found: ignore
           retention-days: 7
 
   publish:
     name: Publish catalogue on main
-    if: inputs.smoke_only != true
-    needs: verify
+    if: always() && inputs.smoke_only != true && needs.prepare.result == 'success' && !cancelled()
+    needs: [prepare, recipe]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: catalogue-publication
+    container:
+      image: debian:stable-slim
     steps:
+      - name: Install publication tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git openssh-client python3 python3-tomli-w
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.verify.outputs.source }}
+          ref: ${{ needs.prepare.outputs.source }}
           path: develop
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -121,27 +184,35 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: catalogue-candidates
+          name: catalogue-plan
+          path: catalogue-plan
+      - name: Download individual results
+        if: needs.prepare.outputs.count != '0'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: recipe-*
           path: catalogue-results
       - name: Apply verified recipes and generate index.toml
-        env:
-          SOURCE: ${{ needs.verify.outputs.source }}
-          PUBLISHED: ${{ needs.verify.outputs.published }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3-tomli-w
-          python3 develop/ci/catalogue.py publish develop published catalogue-results/result.json "$SOURCE" "$PUBLISHED"
+          mkdir -p catalogue-results
+          tar -xf catalogue-plan/engine.tar -C catalogue-plan
+          python3 develop/ci/catalogue.py publish develop published catalogue-plan/work.json \
+            catalogue-results catalogue-report.json "$GITHUB_WORKSPACE/catalogue-plan/makedebpkg"
+      - name: Upload the combined report
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-report
+          path: catalogue-report.json
+          if-no-files-found: error
       - name: Advance main
         working-directory: published
         env:
-          SOURCE: ${{ needs.verify.outputs.source }}
-          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.prepare.outputs.source }}
           DEPLOY_KEY: ${{ secrets.CATALOGUE_DEPLOY_KEY }}
         run: |
           actual=$(git ls-remote --exit-code origin refs/heads/develop | cut -f1)
           test "$actual" = "$SOURCE"
           if git diff --cached --quiet; then
-            echo "Catalogue already up to date" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           test -n "$DEPLOY_KEY"
@@ -150,9 +221,52 @@ jobs:
           trap 'rm -rf -- "$ssh_dir"' EXIT
           printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
           unset DEPLOY_KEY
-          gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$ssh_dir/known_hosts"
+          curl --fail --silent --show-error https://api.github.com/meta > "$ssh_dir/meta.json"
+          python3 -c 'import json,sys; print(*("github.com "+key for key in json.load(open(sys.argv[1]))["ssh_keys"]), sep="\n")' "$ssh_dir/meta.json" > "$ssh_dir/known_hosts"
           export GIT_SSH_COMMAND="ssh -F /dev/null -i '$ssh_dir/key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$ssh_dir/known_hosts'"
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -m "Publish verified Debscript catalogue" -m "Source: $SOURCE"
           git push "git@github.com:$GITHUB_REPOSITORY.git" HEAD:refs/heads/main
+
+  report:
+    name: Catalogue failure summary
+    if: always() && inputs.smoke_only != true && !cancelled()
+    needs: [prepare, recipe, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        if: needs.prepare.result == 'success'
+        with:
+          ref: ${{ needs.prepare.outputs.source }}
+          persist-credentials: false
+      - name: Download combined report
+        if: needs.publish.result == 'success' || needs.publish.result == 'failure'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: catalogue-report
+      - name: Recover recipe results if publication failed
+        if: needs.prepare.result == 'success' && needs.publish.result != 'success'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: recipe-*
+          path: catalogue-results
+      - name: Report only failures
+        env:
+          PREPARE: ${{ needs.prepare.result }}
+          RECIPES: ${{ needs.recipe.result }}
+          PUBLISH: ${{ needs.publish.result }}
+        run: |
+          if [ "$PREPARE" != success ]; then
+            echo "## Échec de la CI catalogue" >> "$GITHUB_STEP_SUMMARY"
+            printf 'Préparation : %s\n' "$PREPARE" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          set --
+          if [ "$PUBLISH" != success ] || [ "$RECIPES" = failure ] || [ ! -f catalogue-report.json ]; then
+            set -- --infrastructure "Jobs recette : $RECIPES · Publication : $PUBLISH"
+          fi
+          python3 ci/catalogue.py report catalogue-report.json --artifacts catalogue-results "$@"
